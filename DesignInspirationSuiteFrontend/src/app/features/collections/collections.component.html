@@ -1,0 +1,200 @@
+<div class="min-h-screen pt-20 pb-16 px-4">
+  <div class="max-w-6xl mx-auto">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between pt-10 pb-8">
+      <div>
+        <h1 class="text-3xl font-bold mb-1" style="font-family: var(--font-heading); color: var(--text-primary);">Collections</h1>
+        <p class="text-sm" style="color: var(--text-secondary);">Your saved palettes and moodboards.</p>
+      </div>
+      <button (click)="showNewModal.set(true)"
+              class="px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200"
+              style="background: linear-gradient(135deg, #7c3aed, #db2777); color: white; font-family: var(--font-heading);">
+        + New Collection
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="flex justify-center py-20">
+        <div class="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin"
+             style="border-color: var(--violet); border-top-color: transparent;"></div>
+      </div>
+    }
+
+    <!-- Collection list -->
+    @if (!loading() && !selected()) {
+      @if (!collections().length) {
+        <div class="text-center py-20">
+          <div class="text-5xl mb-4">✦</div>
+          <h3 class="text-xl font-semibold mb-2" style="font-family: var(--font-heading); color: var(--text-primary);">No collections yet</h3>
+          <p class="text-sm" style="color: var(--text-secondary);">Generate something and save it, or create a collection here.</p>
+        </div>
+      } @else {
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          @for (col of collections(); track col.id) {
+            <div class="glass p-5 cursor-pointer transition-all duration-200 group"
+                 (click)="selectCollection(col.id)">
+              <div class="flex items-start justify-between mb-3">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center"
+                     style="background: linear-gradient(135deg, rgba(124,58,237,0.12), rgba(219,39,119,0.08));">
+                  <span>📁</span>
+                </div>
+                <button (click)="$event.stopPropagation(); deleteCollection(col.id)"
+                        class="opacity-0 group-hover:opacity-100 transition-opacity duration-150 text-xs px-2 py-1 rounded-lg"
+                        style="color: #dc2626; background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.18);">
+                  Delete
+                </button>
+              </div>
+              <h3 class="font-semibold mb-1" style="font-family: var(--font-heading); color: var(--text-primary);">{{ col.name }}</h3>
+              @if (col.description) {
+                <p class="text-xs mb-3" style="color: var(--text-muted);">{{ col.description }}</p>
+              }
+              <div class="flex gap-3 text-xs" style="color: var(--text-muted);">
+                <span>🎨 {{ col.palette_count }} palettes</span>
+                <span>🖼️ {{ col.moodboard_count }} moodboards</span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    }
+
+    <!-- Collection detail view -->
+    @if (selected()) {
+      <div>
+        <button (click)="clearSelected()"
+                class="flex items-center gap-2 text-sm mb-6 transition-colors duration-150"
+                style="color: var(--text-secondary);"
+                onmouseover="this.style.color='var(--violet)'"
+                onmouseout="this.style.color='var(--text-secondary)'">
+          ← Back to collections
+        </button>
+
+        <h2 class="text-2xl font-bold mb-6" style="font-family: var(--font-heading); color: var(--text-primary);">
+          {{ selected()!.name }}
+        </h2>
+
+        @if (detailLoading()) {
+          <div class="flex justify-center py-10">
+            <div class="w-6 h-6 border-2 border-t-transparent rounded-full animate-spin"
+                 style="border-color: var(--violet); border-top-color: transparent;"></div>
+          </div>
+        }
+
+        <!-- Saved Palettes -->
+        @if (selected()!.palettes?.length) {
+          <h3 class="text-xs font-semibold uppercase tracking-widest mb-3" style="color: var(--text-muted);">Palettes</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+            @for (p of selected()!.palettes; track p.id) {
+              <div class="glass p-5">
+                <div class="flex justify-between items-start mb-3">
+                  <div>
+                    <h4 class="font-semibold" style="font-family: var(--font-heading); color: var(--text-primary);">{{ p.palette_name }}</h4>
+                    <p class="text-xs mt-0.5" style="color: var(--text-muted);">{{ p.vibe_input }}</p>
+                  </div>
+                  <button (click)="deletePalette(p.id)"
+                          class="text-xs px-2 py-1 rounded-lg"
+                          style="color: #dc2626; background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.18);">
+                    ✕
+                  </button>
+                </div>
+                <div class="flex gap-2">
+                  @for (color of p.colors; track color.hex) {
+                    <div class="flex-1 h-10 rounded-lg" [style.background]="color.hex"
+                         [title]="color.hex + ' · ' + color.name"></div>
+                  }
+                </div>
+                <div class="flex flex-wrap gap-1 mt-3">
+                  @for (kw of p.mood_keywords.slice(0, 3); track kw) {
+                    <span class="px-2 py-0.5 rounded-full text-xs"
+                          style="background: var(--lavender-soft); border: 1px solid rgba(124,58,237,0.15); color: var(--text-muted);">
+                      {{ kw }}
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Saved Moodboards -->
+        @if (selected()!.moodboards?.length) {
+          <h3 class="text-xs font-semibold uppercase tracking-widest mb-3" style="color: var(--text-muted);">Moodboards</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            @for (m of selected()!.moodboards; track m.id) {
+              <div class="glass p-5">
+                <div class="flex justify-between items-start mb-3">
+                  <div>
+                    <h4 class="font-semibold" style="font-family: var(--font-heading); color: var(--text-primary);">{{ m.title }}</h4>
+                    <p class="text-xs mt-0.5" style="color: var(--text-muted);">{{ m.vibe_input }}</p>
+                  </div>
+                  <button (click)="deleteMoodboard(m.id)"
+                          class="text-xs px-2 py-1 rounded-lg"
+                          style="color: #dc2626; background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.18);">
+                    ✕
+                  </button>
+                </div>
+                @if (m.images?.length) {
+                  <div class="grid grid-cols-3 gap-1 rounded-xl overflow-hidden mb-3" style="height: 80px;">
+                    @for (img of m.images.slice(0, 3); track img.url) {
+                      <img [src]="img.thumb || img.url" [alt]="img.alt" class="w-full h-full object-cover" />
+                    }
+                  </div>
+                }
+                <div class="flex gap-2">
+                  @for (color of m.colors; track color.hex) {
+                    <div class="flex-1 h-6 rounded-md" [style.background]="color.hex" [title]="color.hex"></div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        @if (!selected()!.palettes?.length && !selected()!.moodboards?.length) {
+          <div class="text-center py-12">
+            <p class="text-sm" style="color: var(--text-muted);">This collection is empty. Generate something and save it here!</p>
+          </div>
+        }
+      </div>
+    }
+
+  </div>
+</div>
+
+<!-- New Collection Modal -->
+@if (showNewModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4"
+       style="background: rgba(30,27,75,0.3); backdrop-filter: blur(6px);">
+    <div class="glass p-6 w-full max-w-sm glow-lavender">
+      <h3 class="text-lg font-bold mb-4" style="font-family: var(--font-heading); color: var(--text-primary);">New Collection</h3>
+
+      <input [(ngModel)]="newName" (ngModelChange)="newName.set($event)" [value]="newName()"
+             placeholder="Collection name"
+             class="w-full px-4 py-3 rounded-xl text-sm outline-none mb-3"
+             style="background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-primary);"
+             onfocus="this.style.borderColor='rgba(124,58,237,0.4)'"
+             onblur="this.style.borderColor='rgba(124,58,237,0.13)'" />
+
+      <input [(ngModel)]="newDesc" (ngModelChange)="newDesc.set($event)" [value]="newDesc()"
+             placeholder="Description (optional)"
+             class="w-full px-4 py-3 rounded-xl text-sm outline-none mb-4"
+             style="background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-primary);"
+             onfocus="this.style.borderColor='rgba(124,58,237,0.4)'"
+             onblur="this.style.borderColor='rgba(124,58,237,0.13)'" />
+
+      <div class="flex gap-3">
+        <button (click)="showNewModal.set(false)"
+                class="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium"
+                style="background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-secondary);">
+          Cancel
+        </button>
+        <button (click)="createCollection()" [disabled]="creating() || !newName().trim()"
+                class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-50"
+                style="background: linear-gradient(135deg, #7c3aed, #db2777); color: white;">
+          @if (creating()) { Creating... } @else { Create ✦ }
+        </button>
+      </div>
+    </div>
+  </div>
+}

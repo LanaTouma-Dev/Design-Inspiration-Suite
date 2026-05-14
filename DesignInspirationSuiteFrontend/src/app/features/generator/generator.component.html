@@ -1,0 +1,352 @@
+<div class="min-h-screen pt-20 pb-16 px-4">
+  <div class="max-w-4xl mx-auto">
+
+    <!-- Hero -->
+    <div class="text-center pt-12 pb-10 relative overflow-hidden">
+      <!-- Soft gradient blob behind hero text -->
+      <div aria-hidden="true" class="absolute inset-0 pointer-events-none">
+        <div style="position: absolute; top: -40px; left: 50%; transform: translateX(-50%); width: 700px; height: 340px; background: radial-gradient(ellipse at 45% 45%, rgba(167,139,250,0.22) 0%, rgba(244,114,182,0.13) 45%, transparent 70%); filter: blur(48px);"></div>
+      </div>
+
+      <div class="relative">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-6 text-xs font-medium tracking-wider uppercase"
+             style="background: rgba(124,58,237,0.07); border: 1px solid rgba(124,58,237,0.18); color: var(--violet);">
+          ✦ AI-Powered Design Tool
+        </div>
+        <h1 class="text-5xl font-bold mb-4 leading-tight" style="font-family: var(--font-heading);">
+          <span class="gradient-text">Describe a vibe.</span><br>
+          <span style="color: var(--text-primary);">Get a design system.</span>
+        </h1>
+        <p class="text-lg" style="color: var(--text-secondary);">
+          Turn feelings into color palettes, typography, and moodboards — powered by local AI.
+        </p>
+      </div>
+    </div>
+
+    <!-- Mode Toggle -->
+    <div class="flex justify-center mb-8">
+      <div class="flex p-1 rounded-xl" style="background: var(--bg-elevated); border: 1px solid var(--border);">
+        <button (click)="setMode('palette')"
+                class="px-6 py-2.5 rounded-lg text-sm font-medium transition-all duration-200"
+                [style]="mode() === 'palette'
+                  ? 'background: linear-gradient(135deg, rgba(124,58,237,0.12), rgba(219,39,119,0.08)); color: var(--violet); border: 1px solid rgba(124,58,237,0.25);'
+                  : 'background: transparent; color: var(--text-muted); border: 1px solid transparent;'">
+          🎨 Palette
+        </button>
+        <button (click)="setMode('moodboard')"
+                class="px-6 py-2.5 rounded-lg text-sm font-medium transition-all duration-200"
+                [style]="mode() === 'moodboard'
+                  ? 'background: linear-gradient(135deg, rgba(124,58,237,0.12), rgba(219,39,119,0.08)); color: var(--violet); border: 1px solid rgba(124,58,237,0.25);'
+                  : 'background: transparent; color: var(--text-muted); border: 1px solid transparent;'">
+          🖼️ Moodboard
+        </button>
+      </div>
+    </div>
+
+    <!-- Input -->
+    <div class="glass p-6 mb-6">
+      <div class="flex gap-3">
+        <input [(ngModel)]="vibe" (ngModelChange)="vibe.set($event)"
+               [value]="vibe()"
+               (keydown.enter)="generate()"
+               placeholder="e.g. melancholic but hopeful, retro 80s arcade..."
+               class="flex-1 px-4 py-3 rounded-xl text-sm outline-none transition-all duration-200"
+               style="background: var(--bg-base); border: 1px solid var(--border); color: var(--text-primary); font-family: var(--font-body);"
+               onfocus="this.style.borderColor='rgba(124,58,237,0.4)'"
+               onblur="this.style.borderColor='rgba(124,58,237,0.13)'" />
+        <button (click)="generate()" [disabled]="loading() || !vibe().trim()"
+                class="px-6 py-3 rounded-xl text-sm font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                style="background: linear-gradient(135deg, #7c3aed, #db2777); color: white; font-family: var(--font-heading);">
+          @if (loading()) {
+            <span class="flex items-center gap-2">
+              <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+              Generating...
+            </span>
+          } @else {
+            ✦ Generate
+          }
+        </button>
+      </div>
+
+      <!-- Example vibes -->
+      <div class="flex flex-wrap gap-2 mt-4">
+        <span class="text-xs" style="color: var(--text-muted);">Try:</span>
+        @for (v of exampleVibes; track v) {
+          <button (click)="setVibe(v)"
+                  class="px-3 py-1 rounded-full text-xs transition-all duration-150"
+                  style="background: rgba(124,58,237,0.05); border: 1px solid rgba(124,58,237,0.12); color: var(--text-secondary);"
+                  onmouseover="this.style.borderColor='rgba(124,58,237,0.3)'; this.style.color='var(--violet)'"
+                  onmouseout="this.style.borderColor='rgba(124,58,237,0.12)'; this.style.color='var(--text-secondary)'">
+            {{ v }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Error -->
+    @if (error()) {
+      <div class="p-4 rounded-xl mb-6 text-sm"
+           style="background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.2); color: #dc2626;">
+        ⚠ {{ error() }}
+      </div>
+    }
+
+    <!-- PALETTE RESULT -->
+    @if (palette()) {
+      <div class="space-y-5">
+
+        <!-- Header -->
+        <div class="flex items-start justify-between">
+          <div>
+            <h2 class="text-2xl font-bold mb-1" style="font-family: var(--font-heading); color: var(--text-primary);">
+              {{ palette()!.palette_name }}
+            </h2>
+            <p class="text-sm" style="color: var(--text-secondary);">{{ palette()!.description }}</p>
+          </div>
+          <button (click)="openSaveModal()"
+                  class="px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200"
+                  style="background: var(--mint-soft); border: 1px solid rgba(5,150,105,0.25); color: var(--mint);">
+            + Save
+          </button>
+        </div>
+
+        <!-- Color swatches -->
+        <div class="glass p-6">
+          <h3 class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: var(--text-muted);">Color Palette</h3>
+          <div class="flex gap-3 flex-wrap">
+            @for (color of palette()!.colors; track color.hex) {
+              <div class="flex flex-col items-center gap-2 cursor-pointer group"
+                   (click)="copyHex(color.hex)">
+                <div class="w-16 h-16 rounded-2xl transition-transform duration-150 group-hover:scale-110 relative"
+                     [style.background]="color.hex"
+                     style="box-shadow: 0 4px 16px rgba(0,0,0,0.12);">
+                  @if (copiedHex() === color.hex) {
+                    <div class="absolute inset-0 rounded-2xl flex items-center justify-center"
+                         style="background: rgba(0,0,0,0.4); color: white; font-size: 18px;">✓</div>
+                  }
+                </div>
+                <div class="text-center">
+                  <div class="text-xs font-mono mb-0.5" style="color: var(--text-primary);">{{ color.hex }}</div>
+                  <div class="text-xs" style="color: var(--text-muted);">{{ getRoleLabel(color.role) }}</div>
+                  <div class="text-xs" style="color: var(--text-muted);">{{ color.name }}</div>
+                </div>
+              </div>
+            }
+          </div>
+          <p class="text-xs mt-3" style="color: var(--text-muted);">Click a swatch to copy hex</p>
+        </div>
+
+        <!-- Typography -->
+        <div class="glass p-6">
+          <h3 class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: var(--text-muted);">Typography Pairing</h3>
+          <div class="grid grid-cols-3 gap-4">
+            @for (entry of [
+              { label: 'Heading', font: palette()!.typography.heading },
+              { label: 'Body', font: palette()!.typography.body },
+              { label: 'Accent', font: palette()!.typography.accent }
+            ]; track entry.label) {
+              <div class="p-4 rounded-xl" style="background: var(--bg-elevated); border: 1px solid var(--border);">
+                <div class="text-xs mb-2" style="color: var(--text-muted);">{{ entry.label }}</div>
+                <div class="text-sm font-medium" style="color: var(--violet);">{{ entry.font }}</div>
+                <a [href]="'https://fonts.google.com/specimen/' + entry.font.split(' ').join('+')"
+                   target="_blank"
+                   class="text-xs mt-1 inline-block no-underline"
+                   style="color: var(--text-muted);">↗ Google Fonts</a>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Keywords -->
+        <div class="glass p-5">
+          <h3 class="text-xs font-semibold uppercase tracking-widest mb-3" style="color: var(--text-muted);">Mood Keywords</h3>
+          <div class="flex flex-wrap gap-2">
+            @for (kw of palette()!.mood_keywords; track kw) {
+              <span class="px-3 py-1 rounded-full text-sm"
+                    style="background: var(--lavender-soft); border: 1px solid rgba(124,58,237,0.18); color: var(--violet);">
+                {{ kw }}
+              </span>
+            }
+          </div>
+        </div>
+
+      </div>
+    }
+
+    <!-- MOODBOARD RESULT -->
+    @if (moodboard()) {
+      <div class="space-y-5">
+
+        <!-- Header -->
+        <div class="flex items-start justify-between">
+          <div>
+            <h2 class="text-2xl font-bold mb-1" style="font-family: var(--font-heading); color: var(--text-primary);">
+              {{ moodboard()!.title }}
+            </h2>
+            <p class="text-sm" style="color: var(--text-secondary);">{{ moodboard()!.description }}</p>
+          </div>
+          <button (click)="openSaveModal()"
+                  class="px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200"
+                  style="background: var(--mint-soft); border: 1px solid rgba(5,150,105,0.25); color: var(--mint);">
+            + Save
+          </button>
+        </div>
+
+        <!-- Images grid -->
+        @if (moodboard()!.images?.length) {
+          <div class="glass p-4">
+            <h3 class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: var(--text-muted);">Visual Inspiration</h3>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+              @for (img of moodboard()!.images; track img.url) {
+                <a [href]="img.source_url" target="_blank" class="block group">
+                  <div class="relative overflow-hidden rounded-xl aspect-video">
+                    <img [src]="img.url" [alt]="img.alt"
+                         class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                    <div class="absolute bottom-0 left-0 right-0 px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                         style="background: linear-gradient(transparent, rgba(0,0,0,0.65));">
+                      <p class="text-xs text-white truncate">📷 {{ img.photographer }}</p>
+                    </div>
+                  </div>
+                </a>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Colors -->
+        <div class="glass p-6">
+          <h3 class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: var(--text-muted);">Color Palette</h3>
+          <div class="flex gap-3 flex-wrap">
+            @for (color of moodboard()!.colors; track color.hex) {
+              <div class="flex flex-col items-center gap-2 cursor-pointer group" (click)="copyHex(color.hex)">
+                <div class="w-16 h-16 rounded-2xl transition-transform duration-150 group-hover:scale-110 relative"
+                     [style.background]="color.hex"
+                     style="box-shadow: 0 4px 16px rgba(0,0,0,0.12);">
+                  @if (copiedHex() === color.hex) {
+                    <div class="absolute inset-0 rounded-2xl flex items-center justify-center"
+                         style="background: rgba(0,0,0,0.4); color: white; font-size: 18px;">✓</div>
+                  }
+                </div>
+                <div class="text-center">
+                  <div class="text-xs font-mono mb-0.5" style="color: var(--text-primary);">{{ color.hex }}</div>
+                  <div class="text-xs" style="color: var(--text-muted);">{{ getRoleLabel(color.role) }}</div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Typography + Layout -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="glass p-5">
+            <h3 class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: var(--text-muted);">Typography</h3>
+            <div class="space-y-3">
+              @for (entry of [
+                { label: 'Heading', font: moodboard()!.typography.heading },
+                { label: 'Body', font: moodboard()!.typography.body },
+                { label: 'Accent', font: moodboard()!.typography.accent }
+              ]; track entry.label) {
+                <div>
+                  <div class="text-xs mb-0.5" style="color: var(--text-muted);">{{ entry.label }}</div>
+                  <div class="text-sm font-medium" style="color: var(--violet);">{{ entry.font }}</div>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="glass p-5">
+            <h3 class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: var(--text-muted);">Layout Tips</h3>
+            <ul class="space-y-2">
+              @for (tip of moodboard()!.layout_suggestions; track tip) {
+                <li class="text-sm flex gap-2" style="color: var(--text-secondary);">
+                  <span style="color: var(--mint);">→</span> {{ tip }}
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+
+        <!-- Keywords -->
+        <div class="glass p-5">
+          <h3 class="text-xs font-semibold uppercase tracking-widest mb-3" style="color: var(--text-muted);">Mood Keywords</h3>
+          <div class="flex flex-wrap gap-2">
+            @for (kw of moodboard()!.mood_keywords; track kw) {
+              <span class="px-3 py-1 rounded-full text-sm"
+                    style="background: var(--lavender-soft); border: 1px solid rgba(124,58,237,0.18); color: var(--violet);">
+                {{ kw }}
+              </span>
+            }
+          </div>
+        </div>
+
+      </div>
+    }
+
+  </div>
+</div>
+
+<!-- Save Modal -->
+@if (showSaveModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4"
+       style="background: rgba(30,27,75,0.3); backdrop-filter: blur(6px);">
+    <div class="glass p-6 w-full max-w-md glow-lavender">
+
+      @if (saveSuccess()) {
+        <div class="text-center py-6">
+          <div class="text-4xl mb-3">✨</div>
+          <h3 class="text-lg font-bold mb-2" style="font-family: var(--font-heading); color: var(--text-primary);">Saved!</h3>
+          <p class="text-sm mb-4" style="color: var(--text-secondary);">Your {{ mode() }} has been saved to the collection.</p>
+          <button (click)="closeSaveModal()"
+                  class="px-6 py-2 rounded-lg text-sm font-medium"
+                  style="background: var(--lavender-soft); border: 1px solid rgba(124,58,237,0.25); color: var(--violet);">
+            Close
+          </button>
+        </div>
+      } @else {
+        <h3 class="text-lg font-bold mb-4" style="font-family: var(--font-heading); color: var(--text-primary);">
+          Save to Collection
+        </h3>
+
+        @if (collections().length) {
+          <div class="space-y-2 mb-4">
+            @for (col of collections(); track col.id) {
+              <button (click)="selectedCollectionId.set(col.id); newCollectionName.set('')"
+                      class="w-full text-left px-4 py-3 rounded-xl text-sm transition-all duration-150"
+                      [style]="selectedCollectionId() === col.id
+                        ? 'background: rgba(124,58,237,0.08); border: 1px solid rgba(124,58,237,0.35); color: var(--violet);'
+                        : 'background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-secondary);'">
+                <span class="font-medium">{{ col.name }}</span>
+                <span class="ml-2 text-xs" style="color: var(--text-muted);">
+                  {{ col.palette_count + col.moodboard_count }} items
+                </span>
+              </button>
+            }
+          </div>
+          <div class="text-xs mb-2" style="color: var(--text-muted);">— or create new —</div>
+        }
+
+        <input [(ngModel)]="newCollectionName" (ngModelChange)="newCollectionName.set($event); selectedCollectionId.set(null)"
+               [value]="newCollectionName()"
+               placeholder="New collection name..."
+               class="w-full px-4 py-3 rounded-xl text-sm outline-none mb-4"
+               style="background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-primary);"
+               onfocus="this.style.borderColor='rgba(124,58,237,0.4)'"
+               onblur="this.style.borderColor='rgba(124,58,237,0.13)'" />
+
+        <div class="flex gap-3">
+          <button (click)="closeSaveModal()"
+                  class="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium"
+                  style="background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-secondary);">
+            Cancel
+          </button>
+          <button (click)="save()"
+                  [disabled]="saveLoading() || (!selectedCollectionId() && !newCollectionName().trim())"
+                  class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-50"
+                  style="background: linear-gradient(135deg, #7c3aed, #db2777); color: white;">
+            @if (saveLoading()) { Saving... } @else { Save ✦ }
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+}

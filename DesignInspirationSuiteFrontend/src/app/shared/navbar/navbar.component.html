@@ -1,0 +1,29 @@
+<nav class="fixed top-0 left-0 right-0 z-50 px-6 py-4"
+     style="background: rgba(250,248,255,0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid rgba(124,58,237,0.1);">
+  <div class="max-w-6xl mx-auto flex items-center justify-between">
+
+    <a routerLink="/generate" class="flex items-center gap-3" style="text-decoration: none;">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center"
+           style="background: linear-gradient(135deg, #7c3aed, #db2777);">
+        <span style="font-size: 14px; line-height: 1; color: white;">✦</span>
+      </div>
+      <span class="font-semibold text-base tracking-tight"
+            style="font-family: var(--font-heading); color: var(--text-primary);">
+        Design Inspiration Suite
+      </span>
+    </a>
+
+    <div class="flex items-center gap-2">
+      <a routerLink="/generate" routerLinkActive="nav-active"
+         class="nav-link px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200"
+         style="color: var(--text-secondary); text-decoration: none;">
+        Generate
+      </a>
+      <a routerLink="/collections" routerLinkActive="nav-active"
+         class="nav-link px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200"
+         style="color: var(--text-secondary); text-decoration: none;">
+        Collections
+      </a>
+    </div>
+  </div>
+</nav>
